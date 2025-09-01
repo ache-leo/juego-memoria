@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Numeros | Juego de Memoria</title>
+    <style>
+        :root {
+            --neon-cyan: #00ffff;
+            --neon-green: #00ffaa;
+            --neon-orange: #ff8c00;
+            --neon-pink: #ff00aa;
+            --dark-bg: #0f0f1a;
+            --darker-bg: rgba(20, 20, 40, 0.9);
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--dark-bg);
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .start-screen {
+            text-align: center;
+            background: var(--darker-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid var(--neon-cyan);
+        }
+
+        .start-screen p {
+            margin: 1.5rem 0;
+            line-height: 1.5;
+        }
+
+        .game-container {
+            text-align: center;
+            background: var(--darker-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid var(--neon-cyan);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1 {
+            color: var(--neon-cyan);
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .number-display {
+            font-size: 3rem;
+            margin: 2rem 0;
+            letter-spacing: 5px;
+            color: var(--neon-orange);
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 0 0 10px rgba(255, 140, 0, 0.7);
+        }
+
+        input {
+            background: rgba(30, 30, 60, 0.7);
+            border: 2px solid var(--neon-cyan);
+            color: #fff;
+            font-size: 1.5rem;
+            padding: 0.8rem;
+            width: 80%;
+            text-align: center;
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 170, 0.5);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            font-size: 1.1rem;
+            margin: 0.5rem;
+        }
+
+        .stat span {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        #lives {
+            color: #ff5555;
+            letter-spacing: 3px;
+        }
+
+        .message {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            min-height: 30px;
+            color: var(--neon-pink);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--neon-cyan), var(--neon-green));
+            border: none;
+            color: var(--dark-bg);
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(30, 30, 60, 0.7);
+            margin-top: 1rem;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+            transition: width 0.1s linear;
+        }
+
+        .level-progress {
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--neon-cyan);
+        }
+
+        .game-over {
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="start-screen" id="startScreen">
+        <h1>PRUEBA TU MEMORIA</h1>
+        <p>Memoriza el número que aparece y escríbelo antes de que el tiempo se agote. <strong>Empiezas con 4 dígitos.</strong> Cada 2 aciertos aumentará la dificultad. ¡Tienes 3 vidas!</p>
+        <button class="btn" id="startBtn">COMENZAR JUEGO</button>
+    </div>
+
+    <div class="game-container hidden" id="gameContainer">
+        <h1>PRUEBA TU MEMORIA</h1>
+        <div class="number-display" id="numberDisplay"></div>
+        <input type="text" id="userInput" placeholder="Introduce el número aquí..." autocomplete="off" disabled>
+        <div class="progress-bar">
+            <div class="progress" id="progressBar"></div>
+        </div>
+        <div class="message" id="message"></div>
+        <div class="level-progress" id="levelProgress"></div>
+        <div class="stats">
+            <div class="stat">Puntos: <span id="score">0</span></div>
+            <div class="stat">Vidas: <span id="lives">❤️❤️❤️</span></div>
+            <div class="stat">Récord: <span id="highScore">0</span></div>
+        </div>
+        <button class="btn hidden" id="restartBtn">JUGAR DE NUEVO</button>
+    </div>
+
+    <script>
+        const numberDisplay = document.getElementById('numberDisplay');
+        const userInput = document.getElementById('userInput');
+        const message = document.getElementById('message');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('highScore');
+        const restartBtn = document.getElementById('restartBtn');
+        const progressBar = document.getElementById('progressBar');
+        const startScreen = document.getElementById('startScreen');
+        const gameContainer = document.getElementById('gameContainer');
+        const startBtn = document.getElementById('startBtn');
+        const levelProgress = document.getElementById('levelProgress');
+        const livesElement = document.getElementById('lives');
+
+        let currentNumber = '';
+        let score = 0;
+        let highScore = 0;
+        try {
+            highScore = localStorage.getItem('highScore') || 0;
+        } catch (e) {
+            console.warn("No se pudo acceder a localStorage:", e);
+        }
+        let digitCount = 4;
+        let correctAnswersInLevel = 0;
+        const ANSWERS_NEEDED_TO_LEVEL_UP = 2;
+        let lives = 3;
+        let isDisplayingNumber = false;
+        let timerInterval;
+        let timeLeft = 4000;
+
+        highScoreElement.textContent = highScore;
+
+        function generateRandomNumber(digits) {
+            let num = '';
+            for (let i = 0; i < digits; i++) {
+                num += Math.floor(Math.random() * 10);
+            }
+            return num;
+        }
+
+        function startTimer(duration) {
+            clearInterval(timerInterval);
+            timeLeft = duration;
+            progressBar.style.width = '100%';
+
+            timerInterval = setInterval(() => {
+                timeLeft -= 100;
+                const progress = (timeLeft / duration) * 100;
+                progressBar.style.width = `${progress}%`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!isDisplayingNumber) {
+                        message.textContent = '¡Tiempo agotado!';
+                        handleWrongAnswer();
+                    }
+                }
+            }, 100);
+        }
+
+        function updateLives() {
+            livesElement.innerHTML = '❤️'.repeat(lives) + '♡'.repeat(3 - lives);
+        }
+
+        function showNumber() {
+            isDisplayingNumber = true;
+            currentNumber = generateRandomNumber(digitCount);
+            numberDisplay.textContent = currentNumber;
+            userInput.value = '';
+            userInput.disabled = true;
+            message.textContent = 'Memoriza el número...';
+            message.style.color = '';
+            levelProgress.textContent = `Nivel: ${digitCount} dígitos | Aciertos: ${correctAnswersInLevel}/${ANSWERS_NEEDED_TO_LEVEL_UP}`;
+
+            startTimer(4000);
+
+            setTimeout(() => {
+                numberDisplay.textContent = '?'.repeat(digitCount);
+                userInput.disabled = false;
+                userInput.focus();
+                isDisplayingNumber = false;
+                message.textContent = '¡Escribe el número! (Tienes 10 segundos)';
+                clearInterval(timerInterval);
+                startTimer(10000);
+            }, 4000);
+        }
+
+        function handleWrongAnswer() {
+            lives--;
+            updateLives();
+            gameContainer.classList.add('shake');
+            setTimeout(() => gameContainer.classList.remove('shake'), 300);
+
+            if (lives <= 0) {
+                message.textContent = `¡Fin del juego! El número era: ${currentNumber}`;
+                message.style.color = '#ff5555';
+                restartBtn.classList.remove('hidden');
+                userInput.disabled = true;
+                clearInterval(timerInterval);
+                gameContainer.classList.add('game-over');
+
+                if (score > highScore) {
+                    highScore = score;
+                    try {
+                        localStorage.setItem('highScore', highScore);
+                    } catch (e) {
+                        console.warn("No se pudo guardar en localStorage:", e);
+                    }
+                    highScoreElement.textContent = highScore;
+                }
+            } else {
+                message.textContent = `Incorrecto. Te quedan ${lives} vidas. El número era: ${currentNumber}`;
+                message.style.color = '#ff5555';
+                clearInterval(timerInterval);
+                setTimeout(showNumber, 2000);
+            }
+        }
+
+        function checkAnswer() {
+            if (isDisplayingNumber) return;
+
+            const userAnswer = userInput.value.trim();
+
+            if (userAnswer === currentNumber) {
+                score++;
+                correctAnswersInLevel++;
+                scoreElement.textContent = score;
+
+                if (correctAnswersInLevel >= ANSWERS_NEEDED_TO_LEVEL_UP) {
+                    digitCount++;
+                    correctAnswersInLevel = 0;
+                    message.textContent = `¡Subiste de nivel! Ahora: ${digitCount} dígitos`;
+                } else {
+                    const remaining = ANSWERS_NEEDED_TO_LEVEL_UP - correctAnswersInLevel;
+                    message.textContent = `¡Correcto! (Faltan ${remaining} aciertos para subir de nivel)`;
+                }
+
+                message.style.color = '#00ffaa';
+                levelProgress.textContent = `Nivel: ${digitCount} dígitos | Aciertos: ${correctAnswersInLevel}/${ANSWERS_NEEDED_TO_LEVEL_UP}`;
+                clearInterval(timerInterval);
+                setTimeout(showNumber, 1500);
+            } else {
+                handleWrongAnswer();
+            }
+        }
+
+        function restartGame() {
+            lives = 3;
+            updateLives();
+            score = 0;
+            digitCount = 4;
+            correctAnswersInLevel = 0;
+            scoreElement.textContent = score;
+            message.textContent = '';
+            message.style.color = '';
+            restartBtn.classList.add('hidden');
+            gameContainer.classList.remove('game-over');
+            showNumber();
+        }
+
+        userInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/[^0-9]/g, '');
+            if (e.target.value.length === currentNumber.length) {
+                checkAnswer();
+            }
+        });
+
+        restartBtn.addEventListener('click', restartGame);
+        startBtn.addEventListener('click', () => {
+            startScreen.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+            restartGame();
+        });
+    </script>
+</body>
+</html>
